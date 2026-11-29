@@ -3,58 +3,52 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BRIDGEWORKS — Physics Sandbox</title>
+<title>BRIDGEWORKS — build it, break it, fix it</title>
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<div id="app">
-  <header id="topbar">
-    <div id="game-title">BRIDGE<span>WORKS</span> <em>physics sandbox</em></div>
-    <nav id="level-tabs"></nav>
-    <div id="budget">Budget: $1000</div>
-    <div id="top-actions">
-      <button id="btn-test" class="action">▶ TEST</button>
-      <button id="btn-speed" class="action">1×</button>
-      <button id="btn-pause" class="action">⏸ Pause</button>
-      <button id="btn-undo" class="action">↩ Undo</button>
-      <button id="btn-reset" class="action">⟲ Reset</button>
-      <button id="btn-sound" class="action">🔊 Sound</button>
+<header>
+  <div class="brand">🔧 BRIDGEWORKS <span class="tagline">build it · break it · fix it</span></div>
+  <nav id="level-tabs" aria-label="Levels"></nav>
+</header>
+<main>
+  <aside id="toolbar" aria-label="Parts"></aside>
+  <section id="stage">
+    <canvas id="game" width="1280" height="720"></canvas>
+    <div id="message">Drag wood beams between the cliffs. Triangles hold — flat spans snap.</div>
+  </section>
+  <aside id="goal-card">
+    <h2 id="goal-title">Cross the Gap</h2>
+    <p id="goal-text"></p>
+    <div id="budget-line" class="stat"></div>
+    <div id="stress-line" class="stat"></div>
+    <div id="goal-extra" class="stat"></div>
+    <div id="cannon-controls" style="display:none">
+      <label>Angle <span id="angle-val">-18°</span></label>
+      <input id="angle" type="range" min="-45" max="-5" value="-18" step="1">
+      <button id="fire-btn" class="big-btn">💥 FIRE CANNON</button>
     </div>
-  </header>
-  <div id="middle">
-    <aside id="toolbar"></aside>
-    <div id="stage">
-      <canvas id="game" width="1280" height="720"></canvas>
-      <div id="banner" class="hidden">
-        <div id="banner-title">★ SUCCESS!</div>
-        <div id="banner-text"></div>
-        <div id="banner-stats"></div>
-        <button id="banner-btn">Back to building →</button>
-      </div>
-      <div id="goal-card">
-        <div id="goal-title">Cross the Gap</div>
-        <div id="goal-text"></div>
-        <div id="goal-progress"></div>
-        <div id="max-stress">MAX STRESS —</div>
-        <div id="goal-bonus"></div>
-        <ul id="goal-try"></ul>
-        <div id="goal-alert"></div>
-        <div id="budget-track"><div id="budget-bar"></div></div>
-        <div id="stress-legend">
-          <span><i class="dot ok"></i>ok</span>
-          <span><i class="dot strained"></i>strained</span>
-          <span><i class="dot snapping"></i>snapping</span>
-        </div>
-      </div>
+    <div id="catapult-controls" style="display:none">
+      <button id="release-btn" class="big-btn">🚀 RELEASE CATAPULT</button>
     </div>
-  </div>
-  <footer id="hint">Drag a beam end to end. Hold Shift for fine placement. Space = test, R = reset, Ctrl+Z = undo.</footer>
-</div>
+    <div id="controls">
+      <button id="test-btn" class="big-btn">▶ TEST</button>
+      <div class="speed-row">
+        <button class="speed-btn" data-speed="0.5">0.5×</button>
+        <button class="speed-btn active" data-speed="1">1×</button>
+        <button class="speed-btn" data-speed="2">2×</button>
+      </div>
+      <button id="pause-btn">⏸ Pause</button>
+      <button id="undo-btn">↩ Undo (Ctrl+Z)</button>
+      <button id="clear-btn">🗑 Clear</button>
+      <button id="sound-btn">🔊 Sound on</button>
+    </div>
+    <p class="keys">Space = test · Right-click = erase · Shift = fine placement</p>
+  </aside>
+</main>
+<footer>BRIDGEWORKS v3 — a 2D physics sandbox. Matter.js physics, procedural textures, synth sound. No network needed.</footer>
 <script src="vendor/matter.min.js"></script>
-<script type="module">
-  import { Game } from './src/main.js';
-  const canvas = document.getElementById('game');
-  window.__game = Game.boot(canvas);
-</script>
+<script type="module" src="src/main.js"></script>
 </body>
 </html>

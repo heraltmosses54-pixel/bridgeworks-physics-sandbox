@@ -1,96 +1,59 @@
-/* BRIDGEWORKS — DOM chrome around the canvas. Dark slate panels, amber
-   accents, bold text with a dark outline so every label reads at a glance
-   — the same rules as the game's captions. */
+/* BRIDGEWORKS — dark navy chrome, amber accent, clean sans-serif. */
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { height: 100%; }
-body {
-  background: #16222e;
-  color: #fdf6e3;
-  font-family: Arial, Helvetica, sans-serif;
-  overflow: hidden;
-}
-#app { display: flex; flex-direction: column; height: 100vh; }
-#topbar {
-  display: flex; align-items: center; gap: 18px;
-  background: #22303e; border-bottom: 3px solid #3d5266;
-  padding: 8px 16px; flex: 0 0 auto;
-}
-#game-title { font-size: 21px; font-weight: 900; letter-spacing: 1px; color: #fff; white-space: nowrap; }
-#game-title span { color: #ffb703; }
-#game-title em { font-size: 11px; font-style: normal; color: #9db4c8; font-weight: 700; }
-#level-tabs { display: flex; gap: 6px; }
-.level-tab {
-  background: #2c3e50; color: #cfe0ee; border: 2px solid #3d5266;
-  border-radius: 8px; padding: 7px 12px; font-size: 14px; font-weight: 700;
-  cursor: pointer;
-}
-.level-tab.active { background: #ffb703; color: #1d2733; border-color: #ffb703; }
-#budget { margin-left: auto; font-size: 17px; font-weight: 800; color: #06d6a0; }
-#top-actions { display: flex; gap: 8px; }
-.action {
-  background: #2c3e50; color: #fff; border: 2px solid #3d5266; border-radius: 8px;
-  padding: 7px 12px; font-size: 14px; font-weight: 800; cursor: pointer;
-}
-.action:hover { border-color: #ffb703; }
-#btn-test { background: #06d6a0; color: #123524; border-color: #06d6a0; font-size: 15px; }
-#btn-test.testing { background: #ef476f; border-color: #ef476f; color: #fff; }
-#middle { display: flex; flex: 1 1 auto; min-height: 0; }
-#toolbar {
-  flex: 0 0 160px; background: #1d2733; border-right: 3px solid #3d5266;
-  padding: 8px 6px; display: flex; flex-direction: column; gap: 5px;
-  overflow-y: auto;
-}
-.part-btn {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 0;
-  background: #2c3e50; color: #fff; border: 2px solid #3d5266; border-radius: 10px;
-  padding: 4px 8px; cursor: pointer; text-align: left;
-}
-.part-btn:hover { border-color: #ffb703; }
-.part-btn.active { background: #ffb703; color: #1d2733; border-color: #ffb703; }
-.part-btn.poor { opacity: 0.45; }
-.part-icon { font-size: 16px; line-height: 1; }
-.part-name { font-size: 13px; font-weight: 800; }
-.part-cost { font-size: 11px; color: #06d6a0; font-weight: 700; }
-.part-btn.active .part-cost { color: #123524; }
-#stage { position: relative; flex: 1 1 auto; display: flex; align-items: center; justify-content: center; background: #0f1822; }
-#game { max-width: 100%; max-height: 100%; width: auto; height: auto; display: block; }
-#goal-card {
-  position: absolute; top: 12px; right: 12px; width: 300px;
-  background: rgba(34, 48, 62, 0.92); border: 2px solid #3d5266; border-radius: 12px;
-  padding: 12px 14px;
-}
-#goal-title { font-size: 18px; font-weight: 900; color: #ffb703; margin-bottom: 4px; }
-#goal-text { font-size: 13px; line-height: 1.45; color: #e8f0f8; }
-#goal-progress { font-size: 13px; font-weight: 800; color: #06d6a0; margin-top: 8px; }
-#max-stress { font-size: 13px; font-weight: 800; color: #ffb703; margin-top: 4px; }
-#goal-bonus { font-size: 12px; font-weight: 700; color: #ffd166; margin-top: 4px; line-height: 1.4; }
-#goal-try { list-style: none; margin-top: 6px; font-size: 12px; line-height: 1.6; color: #e8f0f8; }
-#goal-try li.done { color: #06d6a0; font-weight: 700; }
-#goal-alert { font-size: 12px; font-weight: 700; color: #ef476f; margin-top: 6px; line-height: 1.4; }
-#banner-stats { font-size: 14px; font-weight: 700; color: #ffd166; margin: 2px 0 14px; line-height: 1.5; }
-#budget-track { height: 8px; background: #16222e; border-radius: 4px; margin-top: 8px; overflow: hidden; }
-#budget-bar { height: 100%; background: #06d6a0; width: 100%; }
-#stress-legend { display: flex; gap: 12px; margin-top: 8px; font-size: 12px; color: #cfe0ee; }
-.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; }
-.dot.ok { background: #06d6a0; }
-.dot.strained { background: #ffb703; }
-.dot.snapping { background: #ef476f; }
-#banner {
-  position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%);
-  min-width: 420px; text-align: center; border-radius: 16px; padding: 22px 28px;
-  border: 3px solid #06d6a0; background: rgba(18, 53, 36, 0.95);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
-}
-#banner.lose { border-color: #ef476f; background: rgba(62, 18, 30, 0.95); }
-#banner-title { font-size: 30px; font-weight: 900; color: #06d6a0; }
-#banner.lose #banner-title { color: #ef476f; }
-#banner-text { font-size: 17px; margin: 10px 0 16px; line-height: 1.4; }
-#banner-btn {
-  background: #ffb703; color: #1d2733; border: none; border-radius: 10px;
-  padding: 10px 20px; font-size: 16px; font-weight: 900; cursor: pointer;
-}
-.hidden { display: none !important; }
-#hint {
-  flex: 0 0 auto; background: #22303e; border-top: 3px solid #3d5266;
-  padding: 7px 16px; font-size: 13px; color: #9db4c8;
-}
+body { background: #0d1226; color: #e8eaf2; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; min-height: 100vh; display: flex; flex-direction: column; }
+header { display: flex; align-items: center; gap: 18px; padding: 10px 16px; background: #141a33; border-bottom: 2px solid #ffd24a; flex-wrap: wrap; }
+.brand { font-weight: 800; font-size: 22px; letter-spacing: 1px; color: #ffd24a; white-space: nowrap; }
+.tagline { font-size: 12px; font-weight: 400; color: #9aa3c0; letter-spacing: 0; }
+#level-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.level-tab { background: #1e2547; color: #e8eaf2; border: 1px solid #2e3766; border-radius: 8px; padding: 8px 12px; cursor: pointer; font-size: 13px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.level-tab:hover { border-color: #ffd24a; }
+.level-tab.active { background: #ffd24a; color: #141a33; font-weight: 700; }
+.tab-meta { font-size: 11px; opacity: 0.85; }
+main { flex: 1; display: flex; gap: 12px; padding: 12px; align-items: stretch; }
+#toolbar { width: 210px; background: #141a33; border: 1px solid #2e3766; border-radius: 10px; padding: 10px; overflow-y: auto; flex-shrink: 0; }
+.tb-title { font-weight: 800; letter-spacing: 2px; color: #ffd24a; margin-bottom: 8px; font-size: 13px; }
+.part-btn { display: block; width: 100%; text-align: left; background: #1e2547; color: #e8eaf2; border: 1px solid #2e3766; border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; cursor: pointer; }
+.part-btn:hover { border-color: #ffd24a; }
+.part-btn.selected { background: #ffd24a; color: #141a33; border-color: #ffd24a; }
+.part-name { font-weight: 700; font-size: 13px; display: block; }
+.part-price { font-size: 12px; color: #ffd24a; display: block; }
+.part-btn.selected .part-price { color: #7a4a12; }
+.part-desc { font-size: 11px; opacity: 0.75; display: block; }
+.tb-tip { font-size: 11px; color: #9aa3c0; margin-top: 10px; line-height: 1.5; }
+#stage { flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+#game { width: 100%; aspect-ratio: 16 / 9; background: #1c2340; border-radius: 10px; border: 1px solid #2e3766; display: block; }
+#message { background: #141a33; border: 1px solid #2e3766; border-radius: 8px; padding: 8px 12px; font-size: 13px; color: #ffd24a; min-height: 36px; }
+#goal-card { width: 250px; background: #141a33; border: 1px solid #2e3766; border-radius: 10px; padding: 14px; flex-shrink: 0; }
+#goal-card h2 { color: #ffd24a; font-size: 19px; margin-bottom: 6px; }
+#goal-text { font-size: 13px; line-height: 1.5; margin-bottom: 10px; }
+.stat { font-size: 13px; margin-bottom: 8px; line-height: 1.5; }
+#stress-line { font-weight: 700; }
+#goal-extra { color: #9aa3c0; }
+.big-btn { width: 100%; background: #ffd24a; color: #141a33; border: none; border-radius: 8px; padding: 12px; font-size: 16px; font-weight: 800; cursor: pointer; margin: 8px 0; }
+.big-btn:hover { background: #ffdd6e; }
+.big-btn.testing { background: #ff5a4e; color: #fff; }
+#controls { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.speed-row { display: flex; gap: 6px; }
+.speed-btn { flex: 1; background: #1e2547; color: #e8eaf2; border: 1px solid #2e3766; border-radius: 6px; padding: 7px; cursor: pointer; }
+.speed-btn.active { background: #ffd24a; color: #141a33; font-weight: 700; }
+#controls button:not(.big-btn):not(.speed-btn) { background: #1e2547; color: #e8eaf2; border: 1px solid #2e3766; border-radius: 6px; padding: 8px; cursor: pointer; }
+#controls button:hover { border-color: #ffd24a; }
+.keys { font-size: 11px; color: #9aa3c0; margin-top: 12px; line-height: 1.5; }
+#cannon-controls label, #catapult-controls label { font-size: 13px; }
+#angle { width: 100%; margin: 6px 0; }
+footer { padding: 8px 16px; font-size: 11px; color: #9aa3c0; text-align: center; }
+@media (max-width: 1100px) { main { flex-wrap: wrap; } #toolbar, #goal-card { width: 100%; } }
+/* Staged screenshots (?shot=...): the full game UI stays visible, exactly as
+   a player sees it — header, tabs, toolbar, goal card, budget, test
+   controls. The canvas is smaller than fullscreen, so shots.js re-frames
+   each scene with a tighter camera zoom. The only shot-mode layout change
+   is compaction: part descriptions and the toolbar tip are dropped and
+   paddings tightened, so all ten parts and the footer fit the 1280×720
+   frame instead of scrolling below it. Names, prices and every control
+   stay visible. */
+body.shot-mode .part-desc, body.shot-mode .tb-tip { display: none; }
+body.shot-mode .part-btn { padding: 6px 10px; margin-bottom: 5px; }
+body.shot-mode #goal-card { padding: 10px 14px; }
+body.shot-mode .big-btn { padding: 9px; margin: 6px 0; }
+body.shot-mode #controls { gap: 5px; margin-top: 8px; }
+body.shot-mode .keys { margin-top: 8px; }
