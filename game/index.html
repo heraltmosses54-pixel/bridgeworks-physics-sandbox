@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BRIDGEWORKS — Physics Sandbox</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div id="game-title">BRIDGE<span>WORKS</span> <em>physics sandbox</em></div>
+    <nav id="level-tabs"></nav>
+    <div id="budget">Budget: $1000</div>
+    <div id="top-actions">
+      <button id="btn-test" class="action">▶ TEST</button>
+      <button id="btn-speed" class="action">1×</button>
+      <button id="btn-pause" class="action">⏸ Pause</button>
+      <button id="btn-undo" class="action">↩ Undo</button>
+      <button id="btn-reset" class="action">⟲ Reset</button>
+      <button id="btn-sound" class="action">🔊 Sound</button>
+    </div>
+  </header>
+  <div id="middle">
+    <aside id="toolbar"></aside>
+    <div id="stage">
+      <canvas id="game" width="1280" height="720"></canvas>
+      <div id="banner" class="hidden">
+        <div id="banner-title">★ SUCCESS!</div>
+        <div id="banner-text"></div>
+        <div id="banner-stats"></div>
+        <button id="banner-btn">Back to building →</button>
+      </div>
+      <div id="goal-card">
+        <div id="goal-title">Cross the Gap</div>
+        <div id="goal-text"></div>
+        <div id="goal-progress"></div>
+        <div id="max-stress">MAX STRESS —</div>
+        <div id="goal-bonus"></div>
+        <ul id="goal-try"></ul>
+        <div id="goal-alert"></div>
+        <div id="budget-track"><div id="budget-bar"></div></div>
+        <div id="stress-legend">
+          <span><i class="dot ok"></i>ok</span>
+          <span><i class="dot strained"></i>strained</span>
+          <span><i class="dot snapping"></i>snapping</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <footer id="hint">Drag a beam end to end. Hold Shift for fine placement. Space = test, R = reset, Ctrl+Z = undo.</footer>
+</div>
+<script src="vendor/matter.min.js"></script>
+<script type="module">
+  import { Game } from './src/main.js';
+  const canvas = document.getElementById('game');
+  window.__game = Game.boot(canvas);
+</script>
+</body>
+</html>
