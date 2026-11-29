@@ -1,82 +1,26 @@
-// BRIDGEWORKS — shared constants. One clear job: every number the game
-// tunes lives here so a balance change is one edit, not a hunt.
-export const CFG = {
-  W: 1280,
-  H: 720,
-  GROUND_Y: 620,
-  GRID: 20,
-  GRID_FINE: 5,
-  // Matter runs in pixels; displayed kg = matter mass x KG_PER_MASS.
-  KG_PER_MASS: 10,
-  // Physics solver quality (higher = stiffer joints, slower).
-  POSITION_ITERATIONS: 8,
-  VELOCITY_ITERATIONS: 6,
-  CONSTRAINT_ITERATIONS: 10,
-  // Joint stiffness: 1.0 (rigid) makes Matter's solver DIVERGE on closed
-  // truss loops — the structure tears itself apart. 0.7 holds a bridge
-  // but not a tall tower (24+ loops). 0.5 converges everywhere, holds a
-  // full Warren bridge AND a 6-level X-braced tower under the 300 kg
-  // weight, and still sags visibly under load (World of Goo jiggle).
-  JOINT_STIFFNESS: 0.5,
-  // The solver leaves a ~0.3-0.5 residual on a big truss, so yields sit
-  // above that noise floor; a real overload (cart, bomb) reads far higher.
-  STRAIN_YIELD_WOOD: 0.35,
-  STRAIN_YIELD_STEEL: 0.3,
-  // Strain at which a joint snaps instantly.
-  STRAIN_SNAP_WOOD: 1.0,
-  STRAIN_SNAP_STEEL: 0.7,
-  // Health drain per second at strain 1.0 above yield.
-  HEALTH_DRAIN: 500,
-  // Beam geometry.
-  BEAM_MIN_LEN: 40,
-  BEAM_MAX_LEN: 260,
-  BEAM_WOOD_H: 16,
-  BEAM_STEEL_H: 12,
-  // Money.
-  START_BUDGET_GAP: 1000,
-  START_BUDGET_TOWER: 1200,
-  // Colours.
-  COL: {
-    skyTop: '#7ec3ee',
-    skyBottom: '#dceffb',
-    sun: '#ffd94d',
-    hillFar: '#9dbf8a',
-    hillNear: '#7aa968',
-    ground: '#8a6a4b',
-    groundTop: '#5f9e4d',
-    cliff: '#9c8a76',
-    cliffDark: '#7d6c5b',
-    wood: '#c98f4a',
-    woodDark: '#a06a2c',
-    woodLight: '#e0aa63',
-    steel: '#7f96ad',
-    steelDark: '#5a7089',
-    steelLight: '#a9bdd1',
-    rope: '#d8b56a',
-    wheel: '#3c3c46',
-    wheelHub: '#ffb703',
-    crate: '#b07a3e',
-    bomb: '#2b2b33',
-    panel: '#22303e',
-    panelEdge: '#3d5266',
-    amber: '#ffb703',
-    red: '#ef476f',
-    green: '#06d6a0',
-    ink: '#1d2733',
-    paper: '#fdf6e3',
-  },
-  // Part costs (per unit, beams per 100 px).
-  COST: {
-    beamWood: 30,
-    beamSteel: 80,
-    rope: 12,
-    wheel: 50,
-    ball: 20,
-    crate: 15,
-    bomb: 60,
-    water: 2,
-    fire: 2,
-    powder: 4,
-    anchor: 0,
-  },
+// BRIDGEWORKS — config.js: constants, canvas size, prices, themes.
+export const W = 1280;
+export const H = 720;
+export const GROUND_Y = 640;
+export const GRID = 20;
+export const TICK = 1000 / 60;
+
+export const PRICES = {
+  wood: 30, steel: 80, rope: 12, wheel: 50, ball: 20, crate: 15,
+  bomb: 60, water: 2, fire: 2, powder: 4,
 };
+
+// Price is per 100 px of beam/rope, per item otherwise.
+export function beamCost(kind, lenPx) {
+  return Math.max(1, Math.round((PRICES[kind] * lenPx) / 100));
+}
+
+export const THEMES = {
+  gorge:    { sky: ['#ff9a3d', '#7a2e4d', '#1c2340'], sun: '#ffd27a', sunX: 1040, sunY: 150, hills: ['#5a2f4d', '#3a2140'], ground: '#4a2c1e', grass: '#7a8c3f', label: 'Sunset gorge' },
+  tower:    { sky: ['#0b1030', '#16224d', '#0a0e22'], sun: '#f4ead0', sunX: 1080, sunY: 110, hills: ['#1c2a4a', '#121c36'], ground: '#2c2f45', grass: '#3f5a3a', label: 'Night tower', night: true },
+  castle:   { sky: ['#f7b733', '#e07b39', '#5c2e2e'], sun: '#fff3c4', sunX: 200, sunY: 130, hills: ['#8a4b2d', '#5f3325'], ground: '#5a3d28', grass: '#8a7a3a', label: 'Golden hour' },
+  catapult: { sky: ['#c96f3f', '#7a4a6b', '#2c2140'], sun: '#ffe9a8', sunX: 1050, sunY: 170, hills: ['#6b3a4d', '#472a3d'], ground: '#4d3a28', grass: '#6a7a3f', label: 'Dusk field' },
+  freeplay: { sky: ['#7ec850', '#3f9e4d', '#1e5c2e'], sun: '#fff7ae', sunX: 180, sunY: 120, hills: ['#3a7a3a', '#2a5c30'], ground: '#4d3a22', grass: '#5da24a', label: 'Green field' },
+};
+
+export const STRESS = { green: 0.45, amber: 0.75, red: 1.0 };

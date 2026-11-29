@@ -1,103 +1,68 @@
-// BRIDGEWORKS — mouse + keyboard input. One job: turn pointer drags into
-// placed parts, with a ghost preview, grid snap and erasing.
-import { PART_BY_ID, dragCost, snap } from './parts.js';
+// BRIDGEWORKS — input.js: placement, grid snap, erase, undo (mouse + keyboard).
+import { GRID } from './config.js';
 
-export class Input {
-  constructor(game, canvas) {
-    this.game = game;
-    this.canvas = canvas;
-    this.dragging = null; // {partId, x1, y1, x2, y2}
-    this.painting = false;
-    this.lastPaint = null;
-    canvas.addEventListener('mousedown', (e) => this._down(e));
-    canvas.addEventListener('mousemove', (e) => this._move(e));
-    canvas.addEventListener('mouseup', (e) => this._up(e));
-    canvas.addEventListener('mouseleave', () => { this.dragging = null; this.painting = false; });
-    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-    window.addEventListener('keydown', (e) => this._key(e));
+export function attachInput(canvas, G) {
+  let drag = null; // {x1,y1,x2,y2, kind}
+  let erasing = false;
+
+  function toWorld(e) {
+    const r = canvas.getBoundingClientRect();
+    const sx = (e.clientX - r.left) / r.width;
+    const sy = (e.clientY - r.top) / r.height;
+    // Inverse of the camera transform used in render.js.
+    const cam = G.camera;
+    const px = sx * 1280, py = sy * 720;
+    const wx = (px - 640) / cam.zoom + cam.cx;
+    const wy = (py - 360) / cam.zoom + cam.cy;
+    return { x: wx, y: wy };
   }
+  function snap(v, fine) { const g = fine ? 5 : GRID; return Math.round(v / g) * g; }
 
-  _pos(e) {
-    const r = this.canvas.getBoundingClientRect();
-    return {
-      x: ((e.clientX - r.left) / r.width) * 1280,
-      y: ((e.clientY - r.top) / r.height) * 720,
-    };
-  }
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
-  _down(e) {
-    const g = this.game;
-    g.sfx.unlock();
-    if (g.mode !== 'build') {
-      // In test mode only the cannon aims/fires (castle level).
-      if (g.level.id === 'castle' && g.mode === 'test') g.cannonFire(this._pos(e));
-      return;
-    }
-    const p = this._pos(e);
-    const part = PART_BY_ID[g.selectedPart];
+  canvas.addEventListener('mousedown', (e) => {
+    if (G.frozen) return;
+    const p = toWorld(e);
+    if (e.button === 2) { erasing = true; G.eraseAt(p.x, p.y); return; }
+    if (e.button !== 0) return;
+    const part = G.selectedPart;
     if (!part) return;
-    if (g.selectedPart === 'eraser') {
-      g.eraseAt(p.x, p.y);
-      return;
+    const fine = e.shiftKey;
+    drag = { kind: part, x1: snap(p.x, fine), y1: snap(p.y, fine), x2: p.x, y2: p.y, fine };
+    G.preview = drag;
+    if (part === 'wheel' || part === 'ball' || part === 'crate' || part === 'bomb') {
+      G.placeItem(part, snap(p.x, fine), snap(p.y, fine));
+      drag = null; G.preview = null;
     }
-    if (part.drag && (part.id.startsWith('beam') || part.id === 'rope')) {
-      this.dragging = { partId: part.id, x1: snap(p.x, e.shiftKey), y1: snap(p.y, e.shiftKey), x2: p.x, y2: p.y, fine: e.shiftKey };
-    } else if (part.id === 'water' || part.id === 'fire' || part.id === 'powder') {
-      this.painting = true;
-      this.lastPaint = null;
-      g.paintAt(part.id, p.x, p.y);
-      this.lastPaint = p;
-    } else {
-      g.placeFree(part.id, snap(p.x, e.shiftKey), snap(p.y, e.shiftKey));
-    }
-  }
+  });
 
-  _move(e) {
-    const g = this.game;
-    const p = this._pos(e);
-    g.mouse = p;
-    if (this.dragging) {
-      this.dragging.x2 = snap(p.x, this.dragging.fine || e.shiftKey);
-      this.dragging.y2 = snap(p.y, this.dragging.fine || e.shiftKey);
-      g.ghost = this.dragging;
-    } else if (this.painting) {
-      if (!this.lastPaint || Math.hypot(p.x - this.lastPaint.x, p.y - this.lastPaint.y) > 12) {
-        g.paintAt(g.selectedPart, p.x, p.y);
-        this.lastPaint = p;
-      }
-    } else {
-      g.ghost = null;
-    }
-    // Cannon aim follows the mouse in the castle level.
-    if (g.level.id === 'castle') g.cannonAim = p;
-  }
+  canvas.addEventListener('mousemove', (e) => {
+    if (!drag) return;
+    const p = toWorld(e);
+    drag.x2 = snap(p.x, drag.fine); drag.y2 = snap(p.y, drag.fine);
+    G.preview = drag;
+    if (erasing) return;
+  });
 
-  _up(e) {
-    const g = this.game;
-    if (this.dragging) {
-      const d = this.dragging;
-      const len = Math.hypot(d.x2 - d.x1, d.y2 - d.y1);
-      if (len >= 30) {
-        const cost = dragCost(d.partId, len);
-        if (d.partId === 'rope') g.placeRope(d.x1, d.y1, d.x2, d.y2, cost);
-        else g.placeBeam(d.x1, d.y1, d.x2, d.y2, d.partId === 'beamSteel' ? 'steel' : 'wood', cost);
-      }
-      this.dragging = null;
-      g.ghost = null;
+  canvas.addEventListener('mouseup', (e) => {
+    if (erasing) { erasing = false; return; }
+    if (!drag) return;
+    const d = drag; drag = null; G.preview = null;
+    if (d.kind === 'wood' || d.kind === 'steel' || d.kind === 'rope') {
+      G.placeBeam(d.kind, d.x1, d.y1, d.x2, d.y2);
+    } else if (d.kind === 'water') {
+      for (let i = 0; i < 6; i++) G.placeWater(d.x1 + (d.x2 - d.x1) * (i / 5), d.y1 + (d.y2 - d.y1) * (i / 5));
+    } else if (d.kind === 'fire') {
+      G.placeFire(d.x2, d.y2);
+    } else if (d.kind === 'powder') {
+      const n = Math.max(2, Math.floor(Math.hypot(d.x2 - d.x1, d.y2 - d.y1) / 12));
+      for (let i = 0; i <= n; i++) G.placePowder(d.x1 + (d.x2 - d.x1) * (i / n), d.y1 + (d.y2 - d.y1) * (i / n));
     }
-    this.painting = false;
-  }
+  });
 
-  _key(e) {
-    const g = this.game;
-    if (e.key === ' ') { e.preventDefault(); g.toggleTest(); }
-    else if (e.key === 'r' || e.key === 'R') g.resetLevel();
-    else if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); g.undo(); }
-    else if (e.key === 'Escape') g.backToBuild();
-    else if (/^[1-9]$/.test(e.key)) {
-      const idx = parseInt(e.key, 10) - 1;
-      const ids = ['beamWood', 'beamSteel', 'rope', 'wheel', 'ball', 'crate', 'bomb', 'water', 'fire'];
-      if (ids[idx]) g.selectPart(ids[idx]);
-    }
-  }
+  window.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); G.undo(); }
+    if (e.key === ' ' && !e.repeat) { e.preventDefault(); G.toggleTest(); }
+    if (e.key === 'Escape') { G.selectedPart = null; G.refreshToolbar(); }
+  });
 }
