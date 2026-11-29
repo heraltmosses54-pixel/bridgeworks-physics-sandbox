@@ -8,13 +8,14 @@ A 2D physics sandbox game for the make.fun bounty
 `best-physics-sandbox-game-20261129-0300`. Build structures from wood,
 steel, rope, wheels, crates and bombs — then test them, watch the beams
 glow green → amber → red under stress, snap with a crack, and fix the
-design. Five modes:
+design. Six modes:
 
 1. **Cross the Gap** — span a 520 px gorge and get the 500 kg cart across ($1,000 budget).
 2. **Touch the Flag** — build a tower to the flag 560 px up, hold a 300 kg weight for 5 s ($1,200).
 3. **Knock It Down** — demolish a stone/brick/wood castle with 3 cannonballs; TNT chain-reacts.
 4. **Launch It** — build a catapult arm and fling a ball at three distant rings.
-5. **Free Play** — every part plus fire, water and gunpowder. Wood burns, water makes steam, powder chains explode.
+5. **Free Play** — every part plus fire, water and gunpowder. Wood burns, water makes steam, powder chains explode. Wind, gravity and wrecking-ball tools included.
+6. **The Heavy Haul** — span a wider 680 px gorge and get the 1,200 kg three-axle truck across ($1,600 budget).
 
 ## How to play
 
