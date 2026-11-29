@@ -1,8 +1,8 @@
 # BRIDGEWORKS — build it, break it, fix it
 
-[![make.fun](https://img.shields.io/badge/make.fun-bounty-blue)](https://make.fun)
-[![competition](https://img.shields.io/badge/competition-best--physics--sandbox--game--20261129--0300-green)](https://make.fun)
-[![repo](https://img.shields.io/badge/repo-bridgeworks--physics--sandbox-orange)](https://github.com/heraltmosses54-pixel/bridgeworks-physics-sandbox)
+[![make.fun · best-physics-sandbox-game-20261129-0300](https://make.fun/badge/best-physics-sandbox-game-20261129-0300.svg)](https://make.fun/bounty/best-physics-sandbox-game-20261129-0300?utm_source=github&utm_medium=readme&utm_campaign=best-physics-sandbox-game-20261129-0300)
+[![rank](https://make.fun/badge/best-physics-sandbox-game-20261129-0300/heraltmosses54-pixel/bridgeworks-physics-sandbox/rank.svg)](https://make.fun/bounty/best-physics-sandbox-game-20261129-0300/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-physics-sandbox-game-20261129-0300)
+[![reward](https://make.fun/badge/best-physics-sandbox-game-20261129-0300/heraltmosses54-pixel/bridgeworks-physics-sandbox/reward.svg)](https://make.fun/bounty/best-physics-sandbox-game-20261129-0300?utm_source=github&utm_medium=readme&utm_campaign=best-physics-sandbox-game-20261129-0300)
 
 A 2D physics sandbox game for the make.fun bounty
 `best-physics-sandbox-game-20261129-0300`. Build structures from wood,
