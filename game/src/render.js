@@ -5,6 +5,7 @@ import { W, H, GROUND_Y } from './config.js';
 import { themeOf } from './levels.js';
 import { woodPattern, steelPattern, brickPattern, stonePattern } from './textures.js';
 import { RINGS } from './catapult.js';
+import { drawWreckballs } from './wind.js';
 
 function stressColor(s) {
   if (s < 0.45) return '#37c978';
@@ -17,12 +18,15 @@ export function draw(ctx, G) {
   const level = G.level;
   const theme = themeOf(level);
   const cam = G.camera;
+  // The canvas backing may be 1280×720 (live play) or 880×620 (shot mode):
+  // centre the camera on the real canvas size, never the constants.
+  const CW = ctx.canvas.width, CH = ctx.canvas.height;
   ctx.save();
-  ctx.clearRect(0, 0, W, H);
+  ctx.clearRect(0, 0, CW, CH);
   // Camera: shake + zoom around the focus point.
   const shx = G.shake ? (Math.random() - 0.5) * G.shake : 0;
   const shy = G.shake ? (Math.random() - 0.5) * G.shake : 0;
-  ctx.translate(W / 2 + shx, H / 2 + shy);
+  ctx.translate(CW / 2 + shx, CH / 2 + shy);
   ctx.scale(cam.zoom, cam.zoom);
   ctx.translate(-cam.cx, -cam.cy);
 
@@ -30,16 +34,24 @@ export function draw(ctx, G) {
   drawHills(ctx, theme, G);
   drawScenery(ctx, G, theme);
   drawGround(ctx, theme, G);
+  // Stress View: dim the scene so only the stress colours read.
+  if (G.stressView) {
+    ctx.fillStyle = 'rgba(8,10,24,0.55)';
+    ctx.fillRect(cam.cx - 900, cam.cy - 650, 1800, 1300);
+  }
   drawRings(ctx, G);
   drawBeams(ctx, G);
   drawNodes(ctx, G);
   drawBlocks(ctx, G);
   drawItems(ctx, G);
+  drawWreckballs(ctx, G);
   drawCart(ctx, G);
+  drawTruck(ctx, G);
   drawWeight(ctx, G);
   drawCannon(ctx, G);
   drawPowder(ctx, G);
   drawFires(ctx, G);
+  drawCatapultPreview(ctx, G);
   G.particles.draw(ctx);
   drawWinRibbon(ctx, G);
   ctx.restore();
@@ -125,21 +137,105 @@ function drawHills(ctx, theme, G) {
 
 function drawScenery(ctx, G, theme) {
   const level = G.level;
-  if (level.id === 'gap') {
+  // The two gorge levels share the gorge theme but span different widths.
+  const gorge = level.gorge || { left: 380, right: 900 };
+  if (level.id === 'gap' || level.id === 'truck') {
     // Cliff faces with rock texture.
     ctx.fillStyle = '#5a3423';
-    ctx.fillRect(-400, 560, 780, 200);
-    ctx.fillRect(900, 560, 780, 200);
+    ctx.fillRect(-400, 560, gorge.left + 400, 200);
+    ctx.fillRect(gorge.right, 560, 1680 - gorge.right, 200);
     ctx.fillStyle = 'rgba(0,0,0,0.25)';
     for (let i = 0; i < 30; i++) {
       const x = (i * 53) % 1280;
-      ctx.fillRect(x < 380 ? x : x + 520, 570 + ((i * 37) % 70), 26, 8);
+      ctx.fillRect(x < gorge.left ? x : x + (gorge.right - gorge.left), 570 + ((i * 37) % 70), 26, 8);
     }
     // River at the bottom of the gorge.
     ctx.fillStyle = '#3f7fb8';
-    ctx.fillRect(380, 690, 520, 60);
+    ctx.fillRect(gorge.left, 690, gorge.right - gorge.left, 60);
     ctx.fillStyle = 'rgba(255,255,255,0.35)';
-    for (let i = 0; i < 8; i++) ctx.fillRect(400 + i * 60 + Math.sin(G.time + i) * 6, 700 + (i % 3) * 12, 34, 3);
+    for (let i = 0; i < 8; i++) ctx.fillRect(gorge.left + 20 + i * 60 + Math.sin(G.time + i) * 6, 700 + (i % 3) * 12, 34, 3);
+    // Rust Creek set dressing: a signboard on the left cliff and a water
+    // tower silhouette on the right cliff.
+    ctx.fillStyle = '#5a3423';
+    ctx.fillRect(gorge.left - 74, 596, 8, 44);
+    ctx.fillRect(gorge.left - 18, 596, 8, 44);
+    ctx.fillStyle = '#7a4a12';
+    ctx.beginPath(); ctx.roundRect(gorge.left - 94, 566, 104, 34, 4); ctx.fill();
+    ctx.fillStyle = '#ffd24a';
+    ctx.font = 'bold 14px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('RUST CREEK', gorge.left - 42, 588);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#3a2140';
+    ctx.fillRect(gorge.right + 124, 396, 116, 64);
+    ctx.beginPath(); ctx.moveTo(gorge.right + 116, 398); ctx.lineTo(gorge.right + 182, 360); ctx.lineTo(gorge.right + 248, 398); ctx.closePath(); ctx.fill();
+    ctx.fillRect(gorge.right + 136, 460, 10, 180);
+    ctx.fillRect(gorge.right + 218, 460, 10, 180);
+    ctx.fillRect(gorge.right + 130, 520, 104, 8);
+  }
+  if (level.id === 'castle') {
+    // The Old Gristmill: a waterwheel turning beside the castle and a
+    // signboard on the approach.
+    const wx = 1104, wy = 578, wr = 34;
+    ctx.strokeStyle = '#5a3423'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(wx, wy, wr, 0, Math.PI * 2); ctx.stroke();
+    const wa = G.time * 0.5;
+    for (let i = 0; i < 6; i++) {
+      const a = wa + (i * Math.PI) / 3;
+      ctx.beginPath();
+      ctx.moveTo(wx, wy);
+      ctx.lineTo(wx + Math.cos(a) * wr, wy + Math.sin(a) * wr);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#3f7fb8';
+    ctx.fillRect(wx - 52, 612, 104, 28);
+    ctx.fillStyle = '#5a3423';
+    ctx.fillRect(716, 596, 8, 44);
+    ctx.fillRect(772, 596, 8, 44);
+    ctx.fillStyle = '#7a4a12';
+    ctx.beginPath(); ctx.roundRect(696, 566, 104, 34, 4); ctx.fill();
+    ctx.fillStyle = '#ffd24a';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('OLD GRISTMILL', 748, 587);
+    ctx.textAlign = 'left';
+  }
+  if (level.id === 'catapult') {
+    // Proving Field: hay bales by the rings and a signboard on the approach.
+    ctx.fillStyle = '#c9a13a';
+    ctx.beginPath(); ctx.roundRect(676, 606, 54, 34, 10); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(1232, 606, 54, 34, 10); ctx.fill();
+    ctx.strokeStyle = '#8a6a1e'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(676, 606, 54, 34, 10); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(1232, 606, 54, 34, 10); ctx.stroke();
+    ctx.fillStyle = '#5a3423';
+    ctx.fillRect(266, 596, 8, 44);
+    ctx.fillRect(322, 596, 8, 44);
+    ctx.fillStyle = '#7a4a12';
+    ctx.beginPath(); ctx.roundRect(246, 566, 104, 34, 4); ctx.fill();
+    ctx.fillStyle = '#ffd24a';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('PROVING FIELD', 298, 587);
+    ctx.textAlign = 'left';
+  }
+  if (level.id === 'free') {
+    // The Yard: a fence along the ground and a signboard.
+    ctx.strokeStyle = '#6b4423'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(60, 622); ctx.lineTo(1220, 622); ctx.stroke();
+    for (let x = 100; x <= 1200; x += 110) {
+      ctx.beginPath(); ctx.moveTo(x, 606); ctx.lineTo(x, 640); ctx.stroke();
+    }
+    ctx.fillStyle = '#5a3423';
+    ctx.fillRect(866, 596, 8, 44);
+    ctx.fillRect(922, 596, 8, 44);
+    ctx.fillStyle = '#7a4a12';
+    ctx.beginPath(); ctx.roundRect(846, 566, 104, 34, 4); ctx.fill();
+    ctx.fillStyle = '#ffd24a';
+    ctx.font = 'bold 14px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('THE YARD', 898, 588);
+    ctx.textAlign = 'left';
   }
   if (level.id === 'flag') {
     // Flag pole + flag with a dark chip label so it never overlaps clouds unreadably.
@@ -160,17 +256,56 @@ function drawScenery(ctx, G, theme) {
     ctx.beginPath(); ctx.roundRect(fx - tw - 74, top - 34, tw + 16, 26, 6); ctx.fill();
     ctx.fillStyle = '#ffd24a';
     ctx.fillText(label, fx - tw - 66, top - 16);
+    // Side interest so the tower's left/right thirds aren't empty night
+    // sky: a timber scaffold on the left, a small lamp-store on the right.
+    ctx.strokeStyle = '#6b4423'; ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(430, GROUND_Y); ctx.lineTo(430, 330);
+    ctx.moveTo(520, GROUND_Y); ctx.lineTo(520, 330);
+    ctx.moveTo(430, 330); ctx.lineTo(520, 330);
+    ctx.moveTo(430, 470); ctx.lineTo(520, 470);
+    ctx.moveTo(430, 330); ctx.lineTo(520, 470);
+    ctx.moveTo(520, 330); ctx.lineTo(430, 470);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(107,68,35,0.85)';
+    ctx.fillRect(420, 320, 110, 12);
+    // Lamp-store: stone hut with a warm lit window.
+    ctx.fillStyle = '#3a3f4d';
+    ctx.fillRect(830, 560, 110, 80);
+    ctx.fillStyle = '#5a3423';
+    ctx.beginPath(); ctx.moveTo(820, 562); ctx.lineTo(885, 516); ctx.lineTo(950, 562); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffd24a';
+    ctx.fillRect(862, 586, 22, 26);
+    ctx.fillStyle = 'rgba(255,210,74,0.25)';
+    ctx.beginPath(); ctx.arc(873, 599, 34, 0, Math.PI * 2); ctx.fill();
+    // The Signal Spire's beacon: a lamp glowing at the pole top, its light
+    // sweeping slowly across the night sky.
+    const bg = ctx.createRadialGradient(fx, top, 4, fx, top, 90);
+    bg.addColorStop(0, 'rgba(255,210,74,0.9)');
+    bg.addColorStop(1, 'rgba(255,210,74,0)');
+    ctx.fillStyle = bg;
+    ctx.beginPath(); ctx.arc(fx, top, 90, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff3c4';
+    ctx.beginPath(); ctx.arc(fx, top, 9, 0, Math.PI * 2); ctx.fill();
+    const sweep = Math.sin(G.time * 0.7) * 0.5;
+    ctx.fillStyle = 'rgba(255,210,74,0.10)';
+    ctx.beginPath();
+    ctx.moveTo(fx, top);
+    ctx.lineTo(fx + Math.cos(-0.6 + sweep) * 420, top + Math.sin(-0.6 + sweep) * 420);
+    ctx.lineTo(fx + Math.cos(-0.2 + sweep) * 420, top + Math.sin(-0.2 + sweep) * 420);
+    ctx.closePath(); ctx.fill();
   }
 }
 
 function drawGround(ctx, theme, G) {
-  if (G.level.id === 'gap') {
+  if (G.level.id === 'gap' || G.level.id === 'truck') {
+    const gorge = G.level.gorge || { left: 380, right: 900 };
     ctx.fillStyle = theme.ground;
-    ctx.fillRect(-400, GROUND_Y, 780, 90);
-    ctx.fillRect(900, GROUND_Y, 780, 90);
+    ctx.fillRect(-400, GROUND_Y, gorge.left + 400, 90);
+    ctx.fillRect(gorge.right, GROUND_Y, 1680 - gorge.right, 90);
     ctx.fillStyle = theme.grass;
-    ctx.fillRect(-400, GROUND_Y, 780, 12);
-    ctx.fillRect(900, GROUND_Y, 780, 12);
+    ctx.fillRect(-400, GROUND_Y, gorge.left + 400, 12);
+    ctx.fillRect(gorge.right, GROUND_Y, 1680 - gorge.right, 12);
     return;
   }
   ctx.fillStyle = theme.ground;
@@ -215,6 +350,10 @@ function drawBeams(ctx, G) {
       ctx.strokeStyle = '#c9a86a'; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.moveTo(-len / 2, 0);
       ctx.quadraticCurveTo(0, 14, len / 2, 0); ctx.stroke();
+    } else if (G.stressView) {
+      // Stress View: flat stress colour only, no texture.
+      ctx.fillStyle = stressColor(Math.max(beam.stress, 0.02));
+      ctx.beginPath(); ctx.roundRect(-len / 2, -thick / 2, len, thick, 3); ctx.fill();
     } else {
       ctx.fillStyle = beam.kind === 'steel' ? steelPattern(ctx) : woodPattern(ctx);
       ctx.beginPath(); ctx.roundRect(-len / 2, -thick / 2, len, thick, 3); ctx.fill();
@@ -344,6 +483,31 @@ function drawCart(ctx, G) {
   }
 }
 
+function drawTruck(ctx, G) {
+  const truck = G.sim.truck;
+  if (!truck) return;
+  const b = truck.body;
+  ctx.save();
+  ctx.translate(b.position.x, b.position.y);
+  ctx.rotate(b.angle);
+  // Long flatbed + cab, in rust red so it reads apart from the amber cart.
+  ctx.fillStyle = '#a83a2a';
+  ctx.beginPath(); ctx.roundRect(-75, -20, 150, 40, 6); ctx.fill();
+  ctx.fillStyle = '#5c1f16';
+  ctx.fillRect(-75, -20, 150, 9);
+  ctx.fillStyle = '#d8dceb';
+  ctx.fillRect(38, -16, 26, 16);
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('1,200 kg', -6, 8);
+  ctx.textAlign = 'left';
+  ctx.restore();
+  for (const w of truck.wheels) {
+    ctx.fillStyle = '#2c2c34'; ctx.beginPath(); ctx.arc(w.position.x, w.position.y, 19, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#8b98a8'; ctx.beginPath(); ctx.arc(w.position.x, w.position.y, 8, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
 function drawWeight(ctx, G) {
   const w = G.sim.weight;
   if (!w) return;
@@ -403,16 +567,42 @@ function drawFires(ctx, G) {
   }
 }
 
+function drawCatapultPreview(ctx, G) {
+  const cat = G.sim.catapult;
+  if (G.level.id !== 'catapult' || !cat || cat.released || !cat.arm || !cat.ball) return;
+  // Same launch numbers as releaseCatapult in catapult.js: the ball leaves
+  // the arm tip at (5.4k, -16.8k) px/tick, k = ball distance from the pivot
+  // (235,549) / 158. Step the same arc forward and dot it, so the player
+  // sees where the ball will go before releasing.
+  const arm = cat.arm.body;
+  const tip = { x: arm.position.x + Math.cos(arm.angle) * 152, y: arm.position.y + Math.sin(arm.angle) * 152 };
+  const bp = cat.ball.body.position;
+  const k = Math.hypot(bp.x - 235, bp.y - 549) / 158;
+  let x = tip.x, y = tip.y, vx = 5.4 * k, vy = -16.8 * k;
+  ctx.fillStyle = '#ffd24a';
+  for (let i = 0; i < 160; i++) {
+    vx *= 0.99; vy = vy * 0.99 + 0.28;
+    x += vx; y += vy;
+    if (y > GROUND_Y - 4) break;
+    if (i % 4 === 0) {
+      ctx.globalAlpha = 0.85;
+      ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
 function drawWinRibbon(ctx, G) {
   if (!G.won) return;
+  const CW = ctx.canvas.width;
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0); // screen space
   ctx.fillStyle = 'rgba(20,26,44,0.92)';
   const text = G.winText || '★ LEVEL COMPLETE ★';
   ctx.font = 'bold 20px sans-serif';
   const tw = ctx.measureText(text).width;
-  ctx.beginPath(); ctx.roundRect(W - tw - 48, 14, tw + 32, 40, 8); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(CW - tw - 48, 14, tw + 32, 40, 8); ctx.fill();
   ctx.fillStyle = '#ffd24a';
-  ctx.fillText(text, W - tw - 32, 41);
+  ctx.fillText(text, CW - tw - 32, 41);
   ctx.restore();
 }

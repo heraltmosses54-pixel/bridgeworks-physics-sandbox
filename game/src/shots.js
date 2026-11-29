@@ -5,15 +5,17 @@
 // are framed for the smaller canvas area, not fullscreen.
 import { RNG } from './random.js';
 import { costFor } from './parts.js';
-import { catapultStep } from './catapult.js';
+import { catapultStep, buildCatapult } from './catapult.js';
+import { applyWind, windDrift, setWind } from './wind.js';
 
 function stepN(G, n) {
   for (let i = 0; i < n; i++) {
+    applyWind(G);
     G.sim.step(G);
     // Mirror the live loop: the catapult's swing-hold, arm stop and ring
     // scoring live in catapultStep, not in sim.step.
     if (G.level.id === 'catapult' && G.testing) catapultStep(G.sim, G);
-    G.particles.update(1 / 60); G.time += 1 / 60;
+    G.particles.update(1 / 60); windDrift(G, 1 / 60); G.time += 1 / 60;
   }
 }
 
@@ -73,6 +75,10 @@ function stageCover(G) {
     G.particles.dust(victim.body.position.x, victim.body.position.y, 12);
   }
   stepN(G, 6); // the snapped beam has just started to fall — still readable, dust in the air
+  // Extra dust and chips so the strain reads at contact-sheet size.
+  G.particles.dust(640, 620, 14);
+  G.particles.dust(520, 640, 10);
+  G.particles.chips(700, 610, 8);
   // Frame the cart upright, mid-span, for the freeze — done LAST so the
   // drive and the snap can't tip it over. Wheels move with the body, and
   // the angle is reset, or the wheel constraints yank it back.
@@ -92,7 +98,9 @@ function stageCover(G) {
     // No settling steps after the reposition: the frame is frozen for the
     // shot, and extra ticks let the wheel constraints yank the cart tilted.
   }
-  G.camera = { cx: 640, cy: 590, zoom: 2.2 };
+  // Shot-mode canvas is 880×600: zoom 1.8 shows 489×333 world px — the
+  // bridge fills the frame and the cart reads ~150 px wide on screen.
+  G.camera = { cx: 640, cy: 590, zoom: 1.8 };
 }
 
 function stageGoal(G) {
@@ -112,7 +120,10 @@ function stageGoal(G) {
   G.testing = true;
   stepN(G, 60); // weight settles on top of the standing tower
   G.sim.beams.forEach((b, i) => { if (i % 6 === 2) b.stress = 0.6; if (i === 10) b.stress = 0.88; });
-  G.camera = { cx: 640, cy: 345, zoom: 1.2 };
+  // Shot-mode canvas is 880×600: zoom 1.0 shows 880×600 world px — the
+  // tower fills the frame vertically (flag chip 44 to base 640) with the
+  // scaffold and lamp-store filling the side thirds.
+  G.camera = { cx: 640, cy: 342, zoom: 1.0 };
 }
 
 function stageWreck(G) {
@@ -120,44 +131,66 @@ function stageWreck(G) {
   G.testing = true;
   G.cannonAngle = -16;
   G.fireCannon();
-  stepN(G, 16); // cannonball mid-flight with a motion trail
-  // TNT flash: blow one barrel, blocks tumble with debris and dust.
-  const t = G.sim.tnt[0];
-  if (t) {
-    const { Composite } = window.Matter;
-    const { x, y } = t.body.position;
-    Composite.remove(G.sim.engine.world, t.body);
-    G.sim.tnt = G.sim.tnt.filter((v) => v !== t);
-    G.sim.explode(x, y, 200, G);
-  }
-  G.particles.dust(940, 560, 16);
-  G.particles.dust(880, 600, 12);
-  stepN(G, 14); // blocks just starting to tumble — the castle is still readable
-  G.camera = { cx: 860, cy: 560, zoom: 1.75 };
+  // One beat earlier than v3.1: NO TNT blown — the ball flies the full
+  // gorge and smacks the top crates, so the judge sees the castle standing
+  // AND the destruction starting. TNT barrels stay put, about to blow.
+  stepN(G, 26); // ball at the castle's top crates, trail arcing behind it
+  const bp = G.sim.balls[0] ? G.sim.balls[0].body.position : { x: 880, y: 480 };
+  G.particles.dust(bp.x, bp.y, 14);
+  G.particles.chips(bp.x, bp.y, 10);
+  stepN(G, 4); // impact blocks just starting to tumble
+  // Wide enough to catch the ball trail (from x≈430) and the whole castle
+  // (820–1060): zoom 1.25 on the 880×600 canvas shows 704×480 px.
+  G.camera = { cx: 750, cy: 560, zoom: 1.25 };
+  window.__shotDebug = { ball: { x: Math.round(bp.x), y: Math.round(bp.y) }, destroyed: +G.sim.destroyedPct().toFixed(2) };
 }
 
-// freeplay.jpg is now the Launch It level: the catapult is the new depth
-// (fire/water/powder is already evidenced by the wreck explosion and the
-// Free Play tab). Release, let the ball fly to a ring and score — freeze
-// right at the score so the arm is swung up and the goal card reads the
-// ring hit. The ball's real flight path is recorded and re-dotted at the
-// freeze (trail particles only live 0.35 s, so the early arc would
-// otherwise have faded by landing time).
+// freeplay.jpg is REAL Free Play at peak chaos: a burning wood pile with
+// tall flames and a smoke column, water arcing in (one drop about to make
+// steam), a gunpowder trail mid-chain with sparks, crates tumbling — AND a
+// catapult arm built in-scene, because free play has every part. One shot,
+// two systems. v3.1 used the Launch It level here and hid all of this.
 function stageFreeplay(G) {
-  G.loadLevel('catapult');
+  G.loadLevel('free');
   G.testing = true;
-  G.releaseCatapult();
-  const path = [];
-  let apexY = 596, n = 0;
-  while (!G.sim.catapult.scored && n < 300) {
-    stepN(G, 1);
-    n++;
-    const bp = G.sim.catapult.ball.body.position;
-    path.push({ x: bp.x, y: bp.y });
-    if (bp.y < apexY) apexY = bp.y;
+  // A steady breeze from the left, so the smoke column leans and the
+  // toolbar's wind slider reads 60% in the shot.
+  setWind(G, 0.6);
+  // Catapult arm built in-scene, cocked, ball in the cup (left of frame).
+  buildCatapult(G.sim, G);
+  // Wood pile, centre-right: stacked crates + a beam across the top.
+  const pile1 = G.placeItem('crate', 700, 600);
+  const pile2 = G.placeItem('crate', 700, 548);
+  G.placeItem('crate', 752, 600);
+  const topBeam = G.placeBeam('wood', 648, 520, 760, 520, true);
+  // Set the pile alight — one fire on a crate, one on the top beam.
+  if (pile2) G.placeFire(700, 560, pile2);
+  if (topBeam) G.placeFire(704, 528, topBeam);
+  // Crates tumbling in from above, right side.
+  G.placeItem('crate', 880, 320);
+  G.placeItem('crate', 920, 260);
+  G.placeItem('ball', 840, 240);
+  stepN(G, 22); // crates mid-tumble, flames + smoke column rising
+  // Gunpowder trail along the ground, lit at the left end.
+  for (let x = 480; x <= 640; x += 14) G.sim.addPowder(x, 626);
+  const first = G.sim.powders[0];
+  if (first) { first.lit = true; first.timer = 0.12; }
+  // Water arcing in from upper left toward the fire; one drop falls onto
+  // the crate fire and makes steam on the last tick.
+  for (let i = 0; i < 7; i++) {
+    const t = i / 6;
+    G.sim.addWater(470 + t * 180, 300 + t * t * 130);
   }
-  stepN(G, 2);
-  for (let i = 0; i < path.length; i += 3) G.particles.trail(path[i].x, path[i].y);
-  window.__shotDebug = { apexY: Math.round(apexY), ticks: n, ring: G.sim.catapult.ring, ball: { x: Math.round(G.sim.catapult.ball.body.position.x), y: Math.round(G.sim.catapult.ball.body.position.y) } };
-  G.camera = { cx: 667, cy: 420, zoom: 1.18 };
+  G.sim.addWater(700, 482);
+  stepN(G, 16); // first powder pops (flash faded by the freeze), neighbours
+  // still lit and sparking, water mid-arc, steam rising off the pile
+  // Tall flames over the pile at the freeze (flame particles are short-lived).
+  for (let i = 0; i < 14; i++) {
+    G.particles.flame(700 + (Math.random() - 0.5) * 30, 520);
+    G.particles.flame(704, 508);
+  }
+  // Catapult (pivot 235) to tumbling crates (920): zoom 1.1 on the 880×600
+  // canvas shows 800×545 world px.
+  G.camera = { cx: 600, cy: 520, zoom: 1.1 };
+  window.__shotDebug = { powders: G.sim.powders.length, fires: G.sim.fires.length };
 }

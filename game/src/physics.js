@@ -2,6 +2,7 @@
 // cart drive, castle destruction, TNT, fire/water/powder, explosions.
 import { GROUND_Y, W } from './config.js';
 import { MATERIALS } from './parts.js';
+import { levelById } from './levels.js';
 
 const M = () => window.Matter;
 
@@ -20,8 +21,9 @@ export class Sim {
     this.beams = []; this.nodes = []; this.items = [];
     this.blocks = []; this.tnt = []; this.balls = [];
     this.fires = []; this.powders = []; this.waters = [];
-    this.cart = null; this.weight = null; this.grounds = [];
+    this.cart = null; this.truck = null; this.weight = null; this.grounds = [];
     this.anchors = [];
+    this.wreckballs = []; // wind.js: heavy balls on ropes (Free Play)
     this.brokenCount = 0; this.firstSnapDone = false;
     this.destroyed0 = 0;
   }
@@ -35,15 +37,22 @@ export class Sim {
     this.beams = []; this.nodes = []; this.items = [];
     this.blocks = []; this.tnt = []; this.balls = [];
     this.fires = []; this.powders = []; this.waters = [];
-    this.cart = null; this.weight = null; this.grounds = [];
+    this.cart = null; this.truck = null; this.weight = null; this.grounds = [];
+    this.wreckballs = [];
     this.brokenCount = 0; this.firstSnapDone = false;
     this.levelId = levelId;
     const { Bodies, Composite } = M();
-    // Grounds per level.
-    if (levelId === 'gap') {
-      this.addGround(-200, GROUND_Y, 580, 160);   // left: -200..380
-      this.addGround(900, GROUND_Y, 580, 160);    // right: 900..1480
-      this.anchors = [{ x: 380, y: 632 }, { x: 900, y: 632 }, { x: 380, y: 652 }, { x: 900, y: 652 }, { x: 380, y: 620 }, { x: 900, y: 620 }, { x: 380, y: 640 }, { x: 900, y: 640 }, { x: 380, y: 560 }, { x: 900, y: 560 }];
+    // Grounds per level. The two gorge levels read their gorge from the
+    // level config: gap 380–900 (520 px), truck 340–1020 (680 px).
+    this.gorge = (levelById(levelId) || {}).gorge || null;
+    if (levelId === 'gap' || levelId === 'truck') {
+      const g = this.gorge;
+      this.addGround(-200, GROUND_Y, g.left + 200, 160); // left: -200..left
+      this.addGround(g.right, GROUND_Y, 1680 - g.right, 160); // right: right..1680
+      this.anchors = [];
+      for (const ax of [g.left, g.right]) {
+        for (const ay of [632, 652, 620, 640, 560]) this.anchors.push({ x: ax, y: ay });
+      }
     } else {
       this.addGround(-200, GROUND_Y, W + 400, 160);
       this.anchors = [];
@@ -92,7 +101,11 @@ export class Sim {
     // Endpoints must not start embedded in the ground: a beam end cap
     // whose corner dips even 3 px below the ground top gets ejected by
     // the solver with a huge impulse, launching the whole frame.
-    const overGround = (x) => this.levelId !== 'gap' || x <= 380 || x >= 900;
+    const overGround = (x) => {
+      if (this.levelId !== 'gap' && this.levelId !== 'truck') return true;
+      if (!this.gorge) return true;
+      return x <= this.gorge.left || x >= this.gorge.right;
+    };
     if (overGround(x1)) y1 = Math.min(y1, GROUND_Y - 6);
     if (overGround(x2)) y2 = Math.min(y2, GROUND_Y - 6);
     const dx = x2 - x1, dy = y2 - y1;
@@ -274,9 +287,10 @@ export class Sim {
       const d = Math.hypot(t.body.position.x - x, t.body.position.y - y);
       if (d < r + 60 && t.timer === null) t.timer = 0.25;
     }
-    // Light powder nearby.
+    // Light powder nearby — with a short fuse, so the chain visibly crawls
+    // dot to dot instead of detonating the whole trail in one step.
     for (const p of this.powders) {
-      if (Math.hypot(p.x - x, p.y - y) < r + 40 && !p.lit) p.lit = true;
+      if (Math.hypot(p.x - x, p.y - y) < r + 40 && !p.lit) { p.lit = true; p.timer = 0.15; }
     }
     if (G) {
       G.particles.explosion(x, y, 34);
@@ -339,6 +353,8 @@ export class Sim {
         return Math.hypot(px - (beam.body.position.x + hx * t), py - (beam.body.position.y + hy * t));
       };
       if (this.cart && segDist(this.cart.body.position.x, this.cart.body.position.y) < 250) load += 0.3 * spanK;
+      // The truck is ~2.5× the cart's mass, so it loads a beam twice as hard.
+      if (this.truck && segDist(this.truck.body.position.x, this.truck.body.position.y) < 250) load += 0.6 * spanK;
       if (this.weight && segDist(this.weight.body.position.x, this.weight.body.position.y) < 250) load += 0.3 * spanK;
       const target = Math.abs(defl) * 3.0 + Math.abs(beam.body.angularVelocity) * 0.8 + speed * 0.02 + load;
       beam.stress += (target - beam.stress) * 0.2;
@@ -363,12 +379,14 @@ export class Sim {
       } else beam.overTicks = Math.max(0, beam.overTicks - 2);
     }
 
-    // Cart drive. Cap the wheels too — the axle constraints drag the body
-    // faster than the body's own cap otherwise.
-    if (this.cart && G.testing && this.levelId === 'gap') {
-      Body.applyForce(this.cart.body, this.cart.body.position, { x: 0.004 * this.cart.body.mass, y: 0 });
-      if (this.cart.body.velocity.x > 4) Body.setVelocity(this.cart.body, { x: 4, y: this.cart.body.velocity.y });
-      for (const w of this.cart.wheels) if (w.velocity.x > 4) Body.setVelocity(w, { x: 4, y: w.velocity.y });
+    // Vehicle drive (cart on the gap, truck on the heavy haul). Cap the
+    // wheels too — the axle constraints drag the body faster than the
+    // body's own cap otherwise.
+    const vehicle = this.cart || this.truck;
+    if (vehicle && G.testing && (this.levelId === 'gap' || this.levelId === 'truck')) {
+      Body.applyForce(vehicle.body, vehicle.body.position, { x: 0.004 * vehicle.body.mass, y: 0 });
+      if (vehicle.body.velocity.x > 4) Body.setVelocity(vehicle.body, { x: 4, y: vehicle.body.velocity.y });
+      for (const w of vehicle.wheels) if (w.velocity.x > 4) Body.setVelocity(w, { x: 4, y: w.velocity.y });
     }
 
     // Cannonball trails + TNT trigger on hard impact.

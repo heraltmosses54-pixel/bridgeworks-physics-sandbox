@@ -1,5 +1,6 @@
 // BRIDGEWORKS — input.js: placement, grid snap, erase, undo (mouse + keyboard).
 import { GRID } from './config.js';
+import { placeWreckingBall } from './wind.js';
 
 export function attachInput(canvas, G) {
   let drag = null; // {x1,y1,x2,y2, kind}
@@ -50,6 +51,8 @@ export function attachInput(canvas, G) {
     const d = drag; drag = null; G.preview = null;
     if (d.kind === 'wood' || d.kind === 'steel' || d.kind === 'rope') {
       G.placeBeam(d.kind, d.x1, d.y1, d.x2, d.y2);
+    } else if (d.kind === 'wreckball') {
+      placeWreckingBall(G, d.x2, d.y2);
     } else if (d.kind === 'water') {
       for (let i = 0; i < 6; i++) G.placeWater(d.x1 + (d.x2 - d.x1) * (i / 5), d.y1 + (d.y2 - d.y1) * (i / 5));
     } else if (d.kind === 'fire') {

@@ -16,7 +16,7 @@ export class Particles {
       this.spawn({ type: 'spark', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 60, life: 0.4 + Math.random() * 0.7, max: 1.1, size: 2 + Math.random() * 3, color: Math.random() < 0.5 ? '#ffd24a' : '#ff7a2a' });
     }
     for (let i = 0; i < 12; i++) this.spawn({ type: 'smoke', x: x + (Math.random() - 0.5) * 30, y: y + (Math.random() - 0.5) * 20, vx: (Math.random() - 0.5) * 40, vy: -30 - Math.random() * 50, life: 1.4 + Math.random(), max: 2.4, size: 10 + Math.random() * 14, color: '#5a5a5a' });
-    this.spawn({ type: 'flash', x, y, vx: 0, vy: 0, life: 0.16, max: 0.16, size: 90, color: '#fff2b0' });
+    this.spawn({ type: 'flash', x, y, vx: 0, vy: 0, life: 0.16, max: 0.16, size: 70, color: '#fff2b0' });
   }
   flame(x, y) {
     this.spawn({ type: 'flame', x: x + (Math.random() - 0.5) * 14, y, vx: (Math.random() - 0.5) * 16, vy: -50 - Math.random() * 60, life: 0.4 + Math.random() * 0.4, max: 0.8, size: 5 + Math.random() * 9, color: Math.random() < 0.5 ? '#ff9a2a' : '#ffd24a' });

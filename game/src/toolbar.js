@@ -1,5 +1,6 @@
 // BRIDGEWORKS — toolbar.js: the left parts toolbar (DOM).
 import { PARTS } from './parts.js';
+import { buildEnvSection } from './wind.js';
 
 export function buildToolbar(G, onSelect) {
   const el = document.getElementById('toolbar');
@@ -20,6 +21,9 @@ export function buildToolbar(G, onSelect) {
   tip.className = 'tb-tip';
   tip.textContent = 'Drag on the canvas to place beams. Right-click / eraser deletes. Ctrl+Z undoes. Hold Shift for fine placement.';
   el.appendChild(tip);
+  // Environment tools (wind / gravity / wrecking ball) — Free Play only,
+  // shown and hidden by wind.js updateEnvUI on level load.
+  el.appendChild(buildEnvSection(G, onSelect));
   refreshToolbar(G);
 }
 
