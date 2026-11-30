@@ -42,10 +42,10 @@ export class Sim {
     this.brokenCount = 0; this.firstSnapDone = false;
     this.levelId = levelId;
     const { Bodies, Composite } = M();
-    // Grounds per level. The two gorge levels read their gorge from the
+    // Grounds per level. The gorge levels read their gorge from the
     // level config: gap 380–900 (520 px), truck 340–1020 (680 px).
     this.gorge = (levelById(levelId) || {}).gorge || null;
-    if (levelId === 'gap' || levelId === 'truck') {
+    if (levelId === 'gap' || levelId === 'truck' || levelId === 'gale') {
       const g = this.gorge;
       this.addGround(-200, GROUND_Y, g.left + 200, 160); // left: -200..left
       this.addGround(g.right, GROUND_Y, 1680 - g.right, 160); // right: right..1680
@@ -102,7 +102,7 @@ export class Sim {
     // whose corner dips even 3 px below the ground top gets ejected by
     // the solver with a huge impulse, launching the whole frame.
     const overGround = (x) => {
-      if (this.levelId !== 'gap' && this.levelId !== 'truck') return true;
+      if (this.levelId !== 'gap' && this.levelId !== 'truck' && this.levelId !== 'gale') return true;
       if (!this.gorge) return true;
       return x <= this.gorge.left || x >= this.gorge.right;
     };
@@ -383,7 +383,7 @@ export class Sim {
     // wheels too — the axle constraints drag the body faster than the
     // body's own cap otherwise.
     const vehicle = this.cart || this.truck;
-    if (vehicle && G.testing && (this.levelId === 'gap' || this.levelId === 'truck')) {
+    if (vehicle && G.testing && (this.levelId === 'gap' || this.levelId === 'truck' || this.levelId === 'gale')) {
       Body.applyForce(vehicle.body, vehicle.body.position, { x: 0.004 * vehicle.body.mass, y: 0 });
       if (vehicle.body.velocity.x > 4) Body.setVelocity(vehicle.body, { x: 4, y: vehicle.body.velocity.y });
       for (const w of vehicle.wheels) if (w.velocity.x > 4) Body.setVelocity(w, { x: 4, y: w.velocity.y });
