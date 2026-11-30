@@ -48,6 +48,7 @@ G.onLaunch = () => { sfx.launch(); };
 // ---------- level loading ----------
 const CAMERAS = {
   gap: { cx: 640, cy: 430, zoom: 1.1 },
+  gale: { cx: 640, cy: 430, zoom: 1.1 },
   truck: { cx: 680, cy: 430, zoom: 1.0 },
   flag: { cx: 640, cy: 390, zoom: 1.05 },
   castle: { cx: 700, cy: 460, zoom: 1.1 },
@@ -66,7 +67,8 @@ G.loadLevel = function (id) {
   G.holdTimer = 0; G.ballsLeft = 3; G.undoStack = []; G.catapult = null;
   G.camera = { ...CAMERAS[id] };
   G.speed = 1;
-  if (id === 'gap') {
+  G.wind.strength = level.wind || 0; // a level's own wind (Gale Gap); 0 elsewhere
+  if (id === 'gap' || id === 'gale') {
     // Small starter triangle; the player extends it.
     const s1 = G.placeBeam('wood', 380, 640, 470, 580, true);
     const s2 = G.placeBeam('wood', 470, 580, 560, 640, true);
@@ -278,7 +280,7 @@ function updateGoalCard() {
     el('cannon-controls').style.display = 'none';
     el('catapult-controls').style.display = 'none';
   } else {
-    if (lv.id === 'gap' && G.sim.cart) extra.textContent = `Cart x: ${Math.round(G.sim.cart.body.position.x)} px (goal: 950)`;
+    if ((lv.id === 'gap' || lv.id === 'gale') && G.sim.cart) extra.textContent = `Cart x: ${Math.round(G.sim.cart.body.position.x)} px (goal: 950)`;
     else if (lv.id === 'truck' && G.sim.truck) extra.textContent = `Truck x: ${Math.round(G.sim.truck.body.position.x)} px (goal: 1130)`;
     else extra.textContent = '';
     el('cannon-controls').style.display = 'none';
@@ -307,7 +309,7 @@ function winLevel(result) {
 }
 function checkWin(dt) {
   if (G.won || !G.testing) return;
-  if (G.level.id === 'gap' && G.sim.cart && G.sim.cart.body.position.x > 950) {
+  if ((G.level.id === 'gap' || G.level.id === 'gale') && G.sim.cart && G.sim.cart.body.position.x > 950) {
     winLevel({ spent: G.spent });
   } else if (G.level.id === 'truck' && G.sim.truck && G.sim.truck.body.position.x > 1130) {
     winLevel({ spent: G.spent });
