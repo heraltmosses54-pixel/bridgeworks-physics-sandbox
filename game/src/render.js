@@ -139,7 +139,7 @@ function drawScenery(ctx, G, theme) {
   const level = G.level;
   // The two gorge levels share the gorge theme but span different widths.
   const gorge = level.gorge || { left: 380, right: 900 };
-  if (level.id === 'gap' || level.id === 'truck') {
+  if (level.id === 'gap' || level.id === 'truck' || level.id === 'gale') {
     // Cliff faces with rock texture.
     ctx.fillStyle = '#5a3423';
     ctx.fillRect(-400, 560, gorge.left + 400, 200);
@@ -298,7 +298,7 @@ function drawScenery(ctx, G, theme) {
 }
 
 function drawGround(ctx, theme, G) {
-  if (G.level.id === 'gap' || G.level.id === 'truck') {
+  if (G.level.id === 'gap' || G.level.id === 'truck' || G.level.id === 'gale') {
     const gorge = G.level.gorge || { left: 380, right: 900 };
     ctx.fillStyle = theme.ground;
     ctx.fillRect(-400, GROUND_Y, gorge.left + 400, 90);
