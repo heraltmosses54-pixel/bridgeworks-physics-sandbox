@@ -7,7 +7,7 @@ export const LEVELS = [
     budget: 1000,
     goal: 'Span the 520 px gorge at Rust Creek and get the 500 kg ore cart across.',
     job: 'Job 1/12 — span the gorge before the ore cart rolls in.',
-    hint: 'Drag wood beams between the cliffs of Rust Creek. Triangles hold — flat spans snap.',
+    hint: 'Build with wood — drag beams between the cliffs. Triangles hold, flat spans snap. Press ▶ TEST, then watch the stress colours: green is safe, red is about to snap.',
     gorge: { left: 380, right: 900 },
     win: 'cart',
     stars: [
@@ -84,6 +84,21 @@ export const LEVELS = [
       { id: 'cheaper', label: 'Finish for ≤ 75% of budget ($1,200)' },
     ],
   },
+  {
+    id: 'gale', name: 'Gale Gap', tab: '7 · Gale Gap', theme: 'gorge',
+    budget: 1400,
+    goal: 'Same 520 px gorge, new enemy: a steady 70% crosswind shoves every wood beam sideways while you test. Brace it and get the 500 kg ore cart across.',
+    job: 'Job 6/12 — the wind howls through Rust Creek; brace the span or lose it.',
+    hint: 'Wind only blows while you TEST — it shoves wood sideways, never steel. Deep triangles + steel bracing beat the gale.',
+    gorge: { left: 380, right: 900 },
+    wind: 0.7,
+    win: 'cart',
+    stars: [
+      { id: 'finish', label: 'Finish the crossing' },
+      { id: 'cheap', label: 'Finish for ≤ 90% of budget ($1,260)' },
+      { id: 'cheaper', label: 'Finish for ≤ 75% of budget ($1,050)' },
+    ],
+  },
 ];
 
 export function levelById(id) { return LEVELS.find((l) => l.id === id); }
@@ -91,7 +106,7 @@ export function themeOf(level) { return THEMES[level.theme]; }
 
 // Star award: given a level id and a result object, return earned star ids.
 export function starsFor(levelId, result) {
-  if (levelId === 'gap' || levelId === 'flag' || levelId === 'truck') {
+  if (levelId === 'gap' || levelId === 'flag' || levelId === 'truck' || levelId === 'gale') {
     const out = ['finish'];
     const budget = levelById(levelId).budget;
     if (result.spent <= budget * 0.9) out.push('cheap');
